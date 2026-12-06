@@ -110,7 +110,7 @@ function RequestDetail({ id }: { id: string }) {
                 ? 'Stopped by the Policy Engine. No purchase order can be created.'
                 : 'Rejected by an approver. The request is closed.'}
           </p>
-          <p className="mt-1 opacity-90">{r.steps.filter((s) => s.tone === 'bad' || s.title === 'Purchase order issued').at(-1)?.summary}</p>
+          <p className="mt-1 opacity-90">{r.steps.filter((s) => s.tone === 'bad' || s.title.startsWith('Purchase order issued')).at(-1)?.summary}</p>
         </div>
       )}
 

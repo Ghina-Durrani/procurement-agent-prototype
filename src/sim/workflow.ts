@@ -1,4 +1,5 @@
 import {
+  APPROVAL_LIMITS,
   BUDGETS,
   CATEGORY_LABEL,
   FINANCE_APPROVAL_LIMIT,
@@ -439,26 +440,41 @@ export function run(r: ProcurementRequest): ProcurementRequest {
           paymentTerms: termsText(quote.creditDays),
           department: r.department,
         }
+        const auto = autoIssueCheck(r, quote.total)
         addStep(r, {
           stage: 'PURCHASE_ORDER',
           actorKind: 'AGENT',
           actor: 'Purchase Order Agent',
           title: 'Purchase order drafted',
-          summary: `${r.po.number} for ${pkr(quote.total)} to ${quote.supplier}, waiting to be issued.`,
+          summary: `${r.po.number} for ${pkr(quote.total)} to ${quote.supplier}${auto.ok ? '.' : ', waiting to be issued.'}`,
           tone: 'info',
           detail: { type: 'po', po: r.po },
         })
+        r.next = 'DONE'
+        if (auto.ok) {
+          // D-073 (prototype): low-risk, fully clean purchases are issued without a person.
+          addStep(r, {
+            stage: 'PURCHASE_ORDER',
+            actorKind: 'SYSTEM',
+            actor: 'Procurement Agent',
+            title: 'Purchase order issued automatically',
+            summary: `${r.po.number} sent to ${quote.supplier}. Low-risk purchase: no human step was needed.`,
+            tone: 'good',
+            detail: { type: 'note', lines: auto.reasons },
+          })
+          r.status = 'ORDERED'
+          break
+        }
         r.status = 'PO_READY'
         r.task = {
           kind: 'ISSUE_PO',
           role: 'PROCUREMENT_OFFICER',
           title: 'Issue the purchase order',
-          description: 'All checks and approvals are complete. A person issues the order; the AI never sends it alone.',
-          reasons: [],
+          description: 'This purchase is not low-risk, so a person issues the order; the AI never sends it alone.',
+          reasons: auto.reasons,
           ruleIds: [],
         }
         r.pendingTasks = [r.task]
-        r.next = 'DONE'
         break
       }
       default:
@@ -466,6 +482,33 @@ export function run(r: ProcurementRequest): ProcurementRequest {
     }
   }
   return r
+}
+
+/**
+ * Auto-issue rule (D-073, prototype): the order goes out without a person only when
+ * (1) every Policy Engine rule said CONTINUE at intake and before the PO,
+ * (2) no person had to act on the request before this point, and
+ * (3) the order total is within the no-approval limit (50,000 PKR).
+ * Any doubt → a Procurement Officer issues it (fail closed).
+ */
+export function autoIssueCheck(r: ProcurementRequest, total: number): { ok: boolean; reasons: string[] } {
+  const policySteps = r.steps.filter((s) => s.detail?.type === 'policy')
+  const allClean = policySteps.length >= 2 && policySteps.every((s) => s.detail?.type === 'policy' && s.detail.outcome === 'CONTINUE')
+  const humanBefore = r.steps.some((s) => s.actorKind === 'HUMAN' && s.stage !== 'REQUEST')
+  const small = total <= APPROVAL_LIMITS.manager
+  const ok = allClean && !humanBefore && small
+  const reasons = ok
+    ? [
+        'Every policy rule passed at intake and before the purchase order.',
+        'No person had to review or correct anything.',
+        `Total ${pkr(total)} is within the no-approval limit (${pkr(APPROVAL_LIMITS.manager)}).`,
+      ]
+    : [
+        ...(!allClean ? ['A policy rule asked for a person earlier in this request.'] : []),
+        ...(humanBefore ? ['A person had to act on this request, so it is not treated as low-risk.'] : []),
+        ...(!small ? [`Total ${pkr(total)} is above the auto-issue limit (${pkr(APPROVAL_LIMITS.manager)}).`] : []),
+      ]
+  return { ok, reasons }
 }
 
 export type ActResult = { request: ProcurementRequest; error?: string }

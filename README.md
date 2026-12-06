@@ -13,13 +13,18 @@ person must act.
 
 Request → Requirement Extraction Agent → Policy check (INTAKE) → clarification / approval (human) →
 Supplier Sourcing Agent → RFQ Generation Agent → Quotation Processing Agent (low confidence → human) →
-Supplier Evaluation Agent → Finance Agent → Policy check (PRE-PO) → Purchase Order Agent → issued by a person.
+Supplier Evaluation Agent → Finance Agent → Policy check (PRE-PO) → Purchase Order Agent → issued.
+
+**Auto-issue rule (D-073, risk-based automation).** The purchase order is issued automatically only when
+(1) every Policy Engine rule says CONTINUE at intake and before the PO, (2) no person had to act on the
+request earlier, and (3) the total is within the no-approval limit (50,000 PKR). Otherwise a Procurement
+Officer issues it. Human effort goes where the risk is.
 
 ## Scenarios
 
 | # | Scenario | Ends |
 |---|---|---|
-| 1 | Small purchase, everything in order | Ordered |
+| 1 | Small purchase, everything in order | Ordered automatically (0 human steps) |
 | 2 | High-value purchase (Senior Management + Finance approval, blocked supplier filtered) | Ordered |
 | 3 | Missing details → clarification | Ordered |
 | 4 | Blocked supplier (POL-005) | Blocked |
@@ -36,7 +41,7 @@ The **Test scenarios** page runs all nine end to end and checks the final status
 ```bash
 npm ci
 npm run dev        # http://localhost:5173
-npm test           # 16 engine tests
+npm test           # 19 engine tests
 npm run build      # static site in dist/
 SINGLE=1 npx vite build --outDir dist-single   # one self-contained HTML file (works offline)
 ```

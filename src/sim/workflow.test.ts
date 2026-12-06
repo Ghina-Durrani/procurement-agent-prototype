@@ -61,3 +61,27 @@ describe('safety checks', () => {
 
   it('has 9 scenarios', () => expect(SCENARIOS).toHaveLength(9))
 })
+
+describe('auto-issue of low-risk purchase orders (D-073)', () => {
+  it('a clean small purchase is ordered with zero human steps', () => {
+    const r = createRequest('PR-10', 'S1')
+    expect(r.status).toBe('ORDERED')
+    expect(r.task).toBeNull()
+    expect(r.steps.filter((s) => s.actorKind === 'HUMAN' && s.stage !== 'REQUEST')).toHaveLength(0)
+    expect(r.steps.at(-1)?.title).toBe('Purchase order issued automatically')
+  })
+
+  it('a small purchase that needed a person (prompt injection) is NOT auto-issued', () => {
+    let r = createRequest('PR-11', 'S5')
+    r = act(r, 'u-procurement', { type: 'approve', note: '' }).request
+    expect(r.status).toBe('PO_READY')
+    expect(r.task?.kind).toBe('ISSUE_PO')
+  })
+
+  it('a purchase above 50,000 PKR is NOT auto-issued', () => {
+    let r = createRequest('PR-12', 'S9')
+    r = act(r, 'u-manager', { type: 'approve', note: '' }).request
+    r = act(r, 'u-procurement', { type: 'verify', correctedTotal: 54000, note: '' }).request
+    expect(r.status).toBe('PO_READY')
+  })
+})
