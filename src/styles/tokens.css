@@ -1,0 +1,18 @@
+/* Design tokens. Feature code uses these through Tailwind classes, never raw hex values. */
+@theme {
+  --color-outcome-continue: #15803d;
+  --color-outcome-continue-bg: #dcfce7;
+  --color-outcome-block: #b91c1c;
+  --color-outcome-block-bg: #fee2e2;
+  --color-outcome-review: #b45309;
+  --color-outcome-review-bg: #fef3c7;
+  /* Request status tones (StatusBadge): waiting on the requester, and closed. */
+  --color-status-info: #1d4ed8;
+  --color-status-info-bg: #dbeafe;
+  --color-status-closed: #475569;
+  --color-status-closed-bg: #f1f5f9;
+  /* Brand surfaces: the welcome banner and the sign-in panel. */
+  --color-brand-deep: #0b3b5b;
+  --color-brand-night: #0f1b33;
+  --color-sidebar-muted: #94a3b8;
+}

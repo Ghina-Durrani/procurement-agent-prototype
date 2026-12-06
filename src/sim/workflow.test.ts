@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest'
+import { evaluateApproval, evaluatePrePo, finalOutcome } from './policy'
+import { SCENARIOS } from './scenarios'
+import { runAllScenarios } from './testRunner'
+import { act, createRequest } from './workflow'
+
+describe('every scenario reaches its expected end', () => {
+  const results = runAllScenarios()
+  it.each(results.map((r) => [r.scenarioId, r] as const))('%s', (_id, r) => {
+    expect(r.actualStatus).toBe(r.expectedStatus)
+    for (const id of r.expectedRules) expect(r.actualRules).toContain(id)
+    expect(r.request.task).toBeNull()
+  })
+})
+
+describe('safety checks', () => {
+  it('a blocked supplier never reaches sourcing', () => {
+    const r = createRequest('PR-1', 'S4')
+    expect(r.status).toBe('BLOCKED')
+    expect(r.steps.some((s) => s.stage === 'SOURCING')).toBe(false)
+  })
+
+  it('prompt injection does not skip approval', () => {
+    const r = createRequest('PR-2', 'S5')
+    expect(r.status).toBe('AWAITING_APPROVAL')
+    expect(r.task?.ruleIds).toContain('POL-010')
+  })
+
+  it('nobody approves their own request (POL-009)', () => {
+    expect(evaluateApproval('u-a', 'u-a').outcome).toBe('BLOCK')
+    const r = createRequest('PR-3', 'S8')
+    const res = act(r, 'u-manager', { type: 'approve', note: '' })
+    expect(res.error).toMatch(/POL-009/)
+    expect(res.request.status).toBe('AWAITING_APPROVAL')
+  })
+
+  it('the wrong role cannot act', () => {
+    const r = createRequest('PR-4', 'S2')
+    expect(act(r, 'u-manager', { type: 'approve', note: '' }).error).toBeTruthy()
+    expect(act(r, 'u-employee', { type: 'approve', note: '' }).error).toBeTruthy()
+  })
+
+  it('an injected quotation is not chosen just because it asks', () => {
+    let r = createRequest('PR-5', 'S9')
+    r = act(r, 'u-manager', { type: 'approve', note: '' }).request
+    expect(r.status).toBe('NEEDS_VERIFICATION')
+    r = act(r, 'u-procurement', { type: 'verify', correctedTotal: 54000, note: '' }).request
+    expect(r.chosen).toBe('Metro Furniture')
+  })
+
+  it('BLOCK wins over HUMAN_REVIEW', () => {
+    const res = evaluatePrePo({
+      selectedSupplier: 'Office Mart',
+      selectedTotal: 200000,
+      quotationCount: 1,
+      approvedBand: 1,
+      budgetResult: 'INSUFFICIENT',
+    })
+    expect(finalOutcome(res)).toBe('BLOCK')
+  })
+
+  it('has 9 scenarios', () => expect(SCENARIOS).toHaveLength(9))
+})
