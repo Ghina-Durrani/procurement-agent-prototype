@@ -48,9 +48,14 @@ function Detail({ d, plain }: { d: StepDetail; plain: boolean }) {
                   <tr key={f.key} className="border-b last:border-0">
                     <td className={cn(td, 'font-medium')}>{f.label}</td>
                     <td className={td}>
-                      {f.value ?? (
-                        <span className="rounded bg-status-info-bg px-1.5 text-xs font-medium text-status-info">Missing</span>
-                      )}
+                      {f.value ??
+                        (f.status === 'NOT_GIVEN' ? (
+                          <span className="rounded bg-status-closed-bg px-1.5 text-xs font-medium text-status-closed">
+                            Not given (optional)
+                          </span>
+                        ) : (
+                          <span className="rounded bg-status-info-bg px-1.5 text-xs font-medium text-status-info">Missing</span>
+                        ))}
                     </td>
                     <td className={td}>{f.value ? `${Math.round(f.confidence * 100)}%` : '—'}</td>
                     <td className={cn(td, 'text-muted-foreground')}>

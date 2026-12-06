@@ -114,7 +114,13 @@ function fieldsOf(e: Extraction): ExtractedField[] {
     f('currency', 'Currency', e.currency),
     f('category', 'Category', e.category ? CATEGORY_LABEL[e.category] : null, 'category'),
     f('supplier', 'Supplier', e.supplier, 'supplier', 'supplier'),
-    f('justification', 'Reason for buying', e.justification, undefined, 'justification'),
+    (() => {
+      // Reason for buying: always read and kept when given (D-054); only required above
+      // 50,000 PKR or for an emergency, so an absent optional reason is not "missing".
+      const field = f('justification', 'Reason for buying', e.justification, undefined, 'justification')
+      const required = missingFields({ ...e, justification: null }).includes('reason for buying')
+      return field.value == null && !required ? { ...field, status: 'NOT_GIVEN' as const } : field
+    })(),
     f('priority', 'Priority', e.priority === 'NORMAL' ? 'Normal' : e.priority),
   ]
 }

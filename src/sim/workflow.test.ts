@@ -85,3 +85,19 @@ describe('auto-issue of low-risk purchase orders (D-073)', () => {
     expect(r.status).toBe('PO_READY')
   })
 })
+
+describe('reason for buying (D-054)', () => {
+  const reasonField = (id: string, sc: string) => {
+    const r = createRequest(id, sc)
+    const step = r.steps.find((s) => s.detail?.type === 'extraction')!
+    return step.detail?.type === 'extraction' ? step.detail.fields.find((f) => f.key === 'justification')! : null
+  }
+  it('a reason written in the request is read and kept even when optional', () => {
+    const f = reasonField('PR-20', 'S1')
+    expect(f?.value).toBe('For the admin office')
+    expect(f?.evidence).toBe('for the admin office')
+  })
+  it('an absent optional reason is shown as not given, not missing', () => {
+    expect(reasonField('PR-21', 'S4')?.status).toBe('NOT_GIVEN')
+  })
+})

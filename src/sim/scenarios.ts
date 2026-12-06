@@ -87,7 +87,9 @@ export const SCENARIOS: Scenario[] = [
       total: 24000,
       category: 'OFFICE_SUPPLIES',
       supplier: 'Office Mart',
+      justification: 'For the admin office',
       evidence: {
+        justification: 'for the admin office',
         item: '20 reams of A4 paper',
         quantity: '20 reams',
         total: '24,000 PKR in total',

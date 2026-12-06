@@ -32,7 +32,7 @@ export type RuleResult = {
   reviewer?: Role
 }
 
-export type FieldStatus = 'FOUND' | 'MISSING' | 'UNCERTAIN'
+export type FieldStatus = 'FOUND' | 'MISSING' | 'UNCERTAIN' | 'NOT_GIVEN'
 export type ExtractedField = {
   key: string
   label: string
