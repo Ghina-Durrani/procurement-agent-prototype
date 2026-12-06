@@ -149,14 +149,6 @@ export function AppShell() {
         </div>
       </aside>
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 md:px-10 md:py-8">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-outcome-review/30 bg-outcome-review-bg px-3 py-2 text-sm text-outcome-review">
-          <span>
-            <strong>Prototype</strong> — AI agents are simulated with scripted outputs; the Policy Engine and workflow rules run for real in your browser.
-          </span>
-          <span className="font-medium">
-            Signed in as {user.name} ({ROLE_LABEL[user.role]})
-          </span>
-        </div>
         <Outlet />
       </main>
     </div>
