@@ -33,15 +33,16 @@ Officer issues it. Human effort goes where the risk is.
 | 7 | Not enough quotations (POL-003, written reason) | Ordered |
 | 8 | Self-approval refused (POL-009), then rejected | Rejected |
 | 9 | Unclear quotation with hidden instruction (human verification) | Ordered |
+| 10 | Employee withdraws while waiting for approval (D-066) | Withdrawn |
 
-The **Test scenarios** page runs all nine end to end and checks the final status and rules fired.
+The **Test scenarios** page runs all ten end to end and checks the final status and rules fired.
 
 ## Run it
 
 ```bash
 npm ci
 npm run dev        # http://localhost:5173
-npm test           # 19 engine tests
+npm test           # 26 engine tests
 npm run build      # static site in dist/
 SINGLE=1 npx vite build --outDir dist-single   # one self-contained HTML file (works offline)
 ```
@@ -58,7 +59,7 @@ and the same brand tokens (`src/styles/tokens.css`). No backend.
 
 - `src/sim/company.ts` — demo company settings (limits, supplier lists, budgets, users)
 - `src/sim/policy.ts` — deterministic Policy Engine (pure functions)
-- `src/sim/scenarios.ts` — the 9 scenarios and their scripted agent outputs
+- `src/sim/scenarios.ts` — the 10 scenarios and their scripted agent outputs
 - `src/sim/workflow.ts` — the Procurement Agent (orchestrator) and human actions
 - `src/sim/testRunner.ts`, `src/sim/workflow.test.ts` — automated scenario tests
 - `src/pages/`, `src/components/domain/` — screens

@@ -59,7 +59,7 @@ describe('safety checks', () => {
     expect(finalOutcome(res)).toBe('BLOCK')
   })
 
-  it('has 9 scenarios', () => expect(SCENARIOS).toHaveLength(9))
+  it('has 10 scenarios', () => expect(SCENARIOS).toHaveLength(10))
 })
 
 describe('auto-issue of low-risk purchase orders (D-073)', () => {
@@ -99,5 +99,35 @@ describe('reason for buying (D-054)', () => {
   })
   it('an absent optional reason is shown as not given, not missing', () => {
     expect(reasonField('PR-21', 'S4')?.status).toBe('NOT_GIVEN')
+  })
+})
+
+describe('withdraw (D-066)', () => {
+  it('the requester withdraws while waiting for approval; the open approval is cancelled', () => {
+    const r = createRequest('PR-30', 'S10')
+    expect(r.status).toBe('AWAITING_APPROVAL')
+    const res = act(r, 'u-employee', { type: 'withdraw', note: 'Not needed' })
+    expect(res.error).toBeUndefined()
+    expect(res.request.status).toBe('WITHDRAWN')
+    expect(res.request.task).toBeNull()
+    expect(res.request.steps.length).toBe(r.steps.length + 1)
+  })
+  it('a manager cannot approve a withdrawn request', () => {
+    const r = act(createRequest('PR-31', 'S10'), 'u-employee', { type: 'withdraw', note: '' }).request
+    expect(act(r, 'u-manager', { type: 'approve', note: '' }).error).toBeTruthy()
+  })
+  it('nobody else can withdraw someone else\'s request', () => {
+    const r = createRequest('PR-32', 'S10')
+    expect(act(r, 'u-manager', { type: 'withdraw', note: '' }).error).toMatch(/Only the person/)
+    expect(act(r, 'u-procurement', { type: 'withdraw', note: '' }).error).toMatch(/Only the person/)
+  })
+  it('cannot withdraw once a purchase order exists, or after it is closed', () => {
+    let r = createRequest('PR-33', 'S2')
+    r = act(r, 'u-senior', { type: 'approve', note: '' }).request
+    r = act(r, 'u-finance', { type: 'approve', note: '' }).request
+    expect(r.status).toBe('PO_READY')
+    expect(act(r, 'u-employee', { type: 'withdraw', note: '' }).error).toMatch(/no longer be withdrawn/)
+    const blocked = createRequest('PR-34', 'S4')
+    expect(act(blocked, 'u-employee', { type: 'withdraw', note: '' }).error).toMatch(/no longer be withdrawn/)
   })
 })

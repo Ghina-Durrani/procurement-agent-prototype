@@ -5,10 +5,12 @@ import { PageHeader } from '@/components/domain/PageHeader'
 import { StatusBadge } from '@/components/domain/StatusBadge'
 import { StepTimeline } from '@/components/domain/StepTimeline'
 import { TaskPanel } from '@/components/domain/TaskPanel'
+import { WithdrawPanel } from '@/components/domain/WithdrawPanel'
 import { ACTOR_STYLE, STAGES, WorkflowTracker } from '@/components/domain/WorkflowTracker'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { pkr, userById } from '@/sim/company'
 import { scenarioById } from '@/sim/scenarios'
+import { canWithdraw } from '@/sim/workflow'
 import { useStore } from '@/store'
 import { requestTitle } from './shared'
 
@@ -95,12 +97,16 @@ function RequestDetail({ id }: { id: string }) {
 
       {!working && r.task && <TaskPanel key={`${r.id}-${r.steps.length}-${user.id}`} request={r} />}
 
-      {!working && !r.task && (r.status === 'ORDERED' || r.status === 'BLOCKED' || r.status === 'REJECTED') && (
+      {!working && canWithdraw(r, user.id) && <WithdrawPanel key={`w-${r.id}-${r.steps.length}`} request={r} />}
+
+      {!working && !r.task && ['ORDERED', 'BLOCKED', 'REJECTED', 'WITHDRAWN'].includes(r.status) && (
         <div
           className={
             r.status === 'ORDERED'
               ? 'rounded-xl border border-outcome-continue/30 bg-outcome-continue-bg p-4 text-sm text-outcome-continue'
-              : 'rounded-xl border border-outcome-block/30 bg-outcome-block-bg p-4 text-sm text-outcome-block'
+              : r.status === 'WITHDRAWN'
+                ? 'rounded-xl border bg-status-closed-bg p-4 text-sm text-status-closed'
+                : 'rounded-xl border border-outcome-block/30 bg-outcome-block-bg p-4 text-sm text-outcome-block'
           }
         >
           <p className="font-semibold">
@@ -108,7 +114,9 @@ function RequestDetail({ id }: { id: string }) {
               ? `Completed: ${r.po?.number} issued to ${r.po?.supplier} for ${pkr(r.po!.total)}.`
               : r.status === 'BLOCKED'
                 ? 'Stopped by the Policy Engine. No purchase order can be created.'
-                : 'Rejected by an approver. The request is closed.'}
+                : r.status === 'WITHDRAWN'
+                  ? 'Withdrawn by the requester. The request is closed; its history is kept.'
+                  : 'Rejected by an approver. The request is closed.'}
           </p>
           <p className="mt-1 opacity-90">{r.steps.filter((s) => s.tone === 'bad' || s.title.startsWith('Purchase order issued')).at(-1)?.summary}</p>
         </div>

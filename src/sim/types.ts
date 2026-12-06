@@ -20,6 +20,7 @@ export type RequestStatus =
   | 'ORDERED'
   | 'BLOCKED'
   | 'REJECTED'
+  | 'WITHDRAWN'
 
 export type PolicyOutcome = 'CONTINUE' | 'BLOCK' | 'HUMAN_REVIEW'
 export type Checkpoint = 'INTAKE' | 'PRE_PO' | 'APPROVAL'
@@ -203,3 +204,4 @@ export type HumanAction =
   | { type: 'verify'; correctedTotal: number; note: string }
   | { type: 'justify'; note: string }
   | { type: 'issue'; note: string }
+  | { type: 'withdraw'; note: string }

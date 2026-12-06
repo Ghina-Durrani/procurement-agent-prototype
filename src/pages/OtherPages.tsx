@@ -198,7 +198,7 @@ export function TestsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Test scenarios"
-        description="Runs all 9 scenarios end to end with their scripted human decisions and checks the final status and the rules that fired."
+        description={`Runs all ${SCENARIOS.length} scenarios end to end with their scripted human decisions and checks the final status and the rules that fired.`}
         actions={
           <Button onClick={() => setResults(runAllScenarios())}>
             <Play aria-hidden /> {results ? 'Run again' : 'Run all tests'}

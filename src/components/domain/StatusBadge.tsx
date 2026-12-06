@@ -9,6 +9,7 @@ import {
   PackageCheck,
   ScanSearch,
   Stamp,
+  Undo2,
   XCircle,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -32,6 +33,7 @@ export const STATUS_TEXT: Record<RequestStatus, { label: string; tone: keyof typ
   ORDERED: { label: 'Ordered', tone: 'good', Icon: PackageCheck },
   BLOCKED: { label: 'Blocked', tone: 'bad', Icon: OctagonX },
   REJECTED: { label: 'Rejected', tone: 'bad', Icon: XCircle },
+  WITHDRAWN: { label: 'Withdrawn', tone: 'closed', Icon: Undo2 },
 }
 
 export const TONE_CLASS = TONES

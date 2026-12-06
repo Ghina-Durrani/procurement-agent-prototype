@@ -23,6 +23,7 @@ import type {
   ProcurementRequest,
   Quote,
   Role,
+  RequestStatus,
   RuleResult,
   Stage,
   Step,
@@ -531,7 +532,53 @@ export function canAct(r: ProcurementRequest, userId: string): boolean {
   return (ROLE_RANK[r.task.role] ?? 0) > 0 && (ROLE_RANK[u.role] ?? 0) > (ROLE_RANK[r.task.role] ?? 0)
 }
 
+/**
+ * D-066: only the requester can withdraw, and only while no purchase order exists.
+ * Nothing is deleted; the status becomes WITHDRAWN and the audit trail keeps everything.
+ */
+export const WITHDRAWABLE: RequestStatus[] = [
+  'RECEIVED',
+  'NEEDS_CLARIFICATION',
+  'AWAITING_APPROVAL',
+  'QUOTING',
+  'NEEDS_VERIFICATION',
+]
+
+export function canWithdraw(r: ProcurementRequest, userId: string): boolean {
+  return userId === r.requesterId && WITHDRAWABLE.includes(r.status)
+}
+
+function withdraw(prev: ProcurementRequest, userId: string, note: string): ActResult {
+  if (userId !== prev.requesterId) return { request: prev, error: 'Only the person who raised this request can withdraw it.' }
+  if (!WITHDRAWABLE.includes(prev.status))
+    return { request: prev, error: 'This request can no longer be withdrawn: a purchase order exists or it is already closed.' }
+  const r: ProcurementRequest = structuredClone(prev)
+  const stage = r.steps[r.steps.length - 1].stage
+  addStep(r, {
+    stage,
+    actorKind: 'HUMAN',
+    actor: userById(userId).name,
+    title: 'Request withdrawn',
+    summary: `Withdrawn by the requester while it was "${r.status.replaceAll('_', ' ').toLowerCase()}". ${note}`.trim(),
+    tone: 'bad',
+    detail: {
+      type: 'note',
+      lines: [
+        `Previous status: ${r.status}`,
+        ...(r.task ? [`Open step cancelled: ${r.task.title}`] : []),
+        'Nothing was deleted; every earlier step stays in the audit trail.',
+      ],
+    },
+  })
+  r.status = 'WITHDRAWN'
+  r.task = null
+  r.pendingTasks = []
+  r.next = 'DONE'
+  return { request: r }
+}
+
 export function act(prev: ProcurementRequest, userId: string, action: HumanAction): ActResult {
+  if (action.type === 'withdraw') return withdraw(prev, userId, action.note)
   const r: ProcurementRequest = structuredClone(prev)
   const task = r.task
   const user = userById(userId)

@@ -28,7 +28,7 @@ function load(): { userId: string; requests: ProcurementRequest[] } {
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const initial = useMemo(load, [])
+  const initial = useMemo(() => load(), [])
   const [userId, setUserId] = useState(initial.userId)
   const [requests, setRequests] = useState<ProcurementRequest[]>(initial.requests)
 

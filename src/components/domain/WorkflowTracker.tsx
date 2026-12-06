@@ -48,7 +48,7 @@ export function taskStage(r: ProcurementRequest): Stage | null {
 function stageState(r: ProcurementRequest, stage: Stage, index: number): State {
   const has = r.steps.some((s) => s.stage === stage)
   const lastIdx = Math.max(...r.steps.map((s) => STAGES.findIndex((x) => x.stage === s.stage)))
-  const ended = r.status === 'BLOCKED' || r.status === 'REJECTED'
+  const ended = r.status === 'BLOCKED' || r.status === 'REJECTED' || r.status === 'WITHDRAWN'
   const current = taskStage(r)
   if (current === stage) return 'current'
   if (ended && index === lastIdx) return 'failed'

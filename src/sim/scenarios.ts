@@ -434,6 +434,38 @@ export const SCENARIOS: Scenario[] = [
     ],
     expected: { status: 'ORDERED', rules: ['POL-002'] },
   },
+  {
+    id: 'S10',
+    number: 10,
+    title: 'Employee withdraws the request',
+    summary: 'While the request waits for Manager approval, the employee no longer needs it and withdraws it. Nothing is deleted.',
+    shows: ['Withdraw (D-066)', 'Open approval cancelled', 'Audit trail'],
+    requesterId: 'u-employee',
+    department: 'Administration',
+    text: 'Need a multimedia projector for the training room from TechZone, about 70,000 PKR. Reason: monthly staff training sessions.',
+    extraction: ex({
+      item: 'Multimedia projector',
+      quantity: 1,
+      total: 70000,
+      category: 'IT_HARDWARE',
+      supplier: 'TechZone',
+      justification: 'Monthly staff training sessions',
+      evidence: {
+        item: 'multimedia projector',
+        quantity: 'a multimedia projector',
+        total: 'about 70,000 PKR',
+        supplier: 'from TechZone',
+        justification: 'Reason: monthly staff training sessions',
+      },
+    }),
+    sourcing: [{ name: 'TechZone', note: 'Named by the requester' }],
+    quotes: [q('TechZone', 68000, 5, 30)],
+    noReply: [],
+    script: [
+      { actAs: 'u-employee', action: { type: 'withdraw', note: 'Found a spare projector in storage.' } },
+    ],
+    expected: { status: 'WITHDRAWN', rules: ['POL-002'] },
+  },
 ]
 
 export const scenarioById = (id: string) => SCENARIOS.find((s) => s.id === id)!

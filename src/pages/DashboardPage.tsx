@@ -67,8 +67,8 @@ export function DashboardPage() {
         />
         <StatTile title="Ordered" value={count((s) => s === 'ORDERED')} Icon={PackageCheck} tone="bg-outcome-continue-bg text-outcome-continue" />
         <StatTile
-          title="Blocked or rejected"
-          value={count((s) => s === 'BLOCKED' || s === 'REJECTED')}
+          title="Closed without order"
+          value={count((s) => s === 'BLOCKED' || s === 'REJECTED' || s === 'WITHDRAWN')}
           Icon={OctagonX}
           tone="bg-outcome-block-bg text-outcome-block"
         />
